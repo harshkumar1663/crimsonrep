@@ -30,6 +30,9 @@ dev = [
     "httpx>=0.26",
 ]
 
+[tool.vercel]
+entrypoint = "CrimsonRep.app.main:app"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["CrimsonRep*"]

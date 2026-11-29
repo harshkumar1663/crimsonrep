@@ -72,6 +72,34 @@ python -m CrimsonRep.app.main
 
 Open [http://localhost:8000](http://localhost:8000) for the app or [http://localhost:8000/docs](http://localhost:8000/docs) for interactive API docs.
 
+### Run with Docker Compose
+
+From the repository root, start the app and its local PostgreSQL database:
+
+```bash
+docker compose up --build
+```
+
+The app is available at [http://localhost:8000](http://localhost:8000). Compose publishes PostgreSQL on port `5433` and persists its data in a named volume.
+
+### Deploy to Vercel
+
+Vercel runs the FastAPI app as a Python function. The entrypoint is configured in `pyproject.toml`; the Dockerfile is for local containers and is not used by Vercel.
+
+1. Create a free PostgreSQL project on [Neon](https://neon.com/) and copy its pooled connection string.
+2. Import this GitHub repository into Vercel. Vercel detects FastAPI from the project configuration.
+3. Add `DATABASE_URL` and a strong `SECRET_KEY` to the Vercel project's **Production** environment variables.
+4. Before the first deployment, apply the schema and starter exercises to Neon from the repository root. Use the same Neon URL from step 1:
+
+   ```bash
+   DATABASE_URL='postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require' alembic upgrade head
+   DATABASE_URL='postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require' python -m CrimsonRep.core.seed_data
+   ```
+
+5. Deploy from the Vercel dashboard. The app is served at the generated `*.vercel.app` domain.
+
+Vercel's free Hobby plan is for personal, non-commercial use. Neon Free currently includes 1 GB database storage and 100 compute-hours per project each month. Vercel functions are request-driven, so each invocation connects to Neon; use Neon's pooled URL to reduce connection pressure. Apply future Alembic migrations to Neon before deploying schema-dependent code.
+
 ## API example
 
 After signing in, send a bearer token with protected requests. A single request can save multiple exercises and their sets:

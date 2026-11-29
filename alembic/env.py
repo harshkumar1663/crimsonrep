@@ -5,16 +5,27 @@ from sqlalchemy import pool
 
 import sys
 from pathlib import Path
+import os
+from dotenv import load_dotenv
 
 from alembic import context
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from CrimsonRep.core.database import normalize_database_url
 
+load_dotenv()
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+
+# Override sqlalchemy.url from environment variable
+db_url = os.getenv("DATABASE_URL")
+if db_url:
+    # ConfigParser treats percent signs as interpolation markers; Railway URLs
+    # can contain percent-encoded credentials.
+    config.set_main_option("sqlalchemy.url", normalize_database_url(db_url).replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

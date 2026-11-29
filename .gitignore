@@ -24,3 +24,6 @@ env/
 dist/
 build/
 *.egg-info/
+
+# Docker
+docker-compose.override.yml

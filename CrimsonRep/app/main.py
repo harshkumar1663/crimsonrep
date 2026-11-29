@@ -26,6 +26,11 @@ app.include_router(exercise_router)
 app.include_router(session_router)
 
 
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
 @app.get("/")
 async def root():
     return RedirectResponse(url="/workout")
