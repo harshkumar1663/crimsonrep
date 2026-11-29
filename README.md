@@ -10,6 +10,8 @@ CrimsonRep is a full-stack portfolio project for logging complete training sessi
 
 ## See it in action
 
+**Live app:** [crimsonrep.vercel.app](https://crimsonrep.vercel.app/)
+
 1. Create an account and sign in.
 2. Build one workout from multiple exercises and sets, including custom exercises.
 3. Open **Progress**, choose an exercise, and compare its latest recorded set with its best estimated 1RM.
@@ -96,7 +98,7 @@ Vercel runs the FastAPI app as a Python function. The entrypoint is configured i
    DATABASE_URL='postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require' python -m CrimsonRep.core.seed_data
    ```
 
-5. Deploy from the Vercel dashboard. The app is served at the generated `*.vercel.app` domain.
+5. Deploy from the Vercel dashboard. The app is served at [crimsonrep.vercel.app](https://crimsonrep.vercel.app/).
 
 Vercel's free Hobby plan is for personal, non-commercial use. Neon Free currently includes 1 GB database storage and 100 compute-hours per project each month. Vercel functions are request-driven, so each invocation connects to Neon; use Neon's pooled URL to reduce connection pressure. Apply future Alembic migrations to Neon before deploying schema-dependent code.
 
