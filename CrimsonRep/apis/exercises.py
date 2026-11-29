@@ -189,8 +189,8 @@ def get_exercise_progress(
 
     if not exercise.is_default and exercise.user_id != current_user.id:
         raise HTTPException(
-            status_code= status.HTTP_401_UNAUTHORIZED,
-            detail="User not authorized"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Exercise with id {exercise_id} not found"
         )
 
     sql = text("""
