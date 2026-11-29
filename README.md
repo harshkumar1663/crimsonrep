@@ -1,212 +1,145 @@
-# CrimsonRep - Gym Tracker API
+# CrimsonRep
 
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow) ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+[![CI](https://github.com/harshkumar1663/crimsonrep/actions/workflows/ci.yml/badge.svg)](https://github.com/harshkumar1663/crimsonrep/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
 
-A FastAPI workout tracker with a small crimson-themed web app for signing in, logging sets, and comparing your latest work with your best estimated 1RM.
+**A workout tracker built around the question lifters actually ask: “Was that my best?”**
 
-## Overview
+CrimsonRep is a full-stack portfolio project for logging complete training sessions and comparing recent sets with estimated one-rep-max bests. It pairs a compact crimson Jinja interface with a FastAPI backend, JWT authentication, and PostgreSQL persistence.
 
-CrimsonRep is built for fitness enthusiasts who want to track their workout progress with precision through a clean REST API. It leverages modern Python technologies to provide a secure, performant, and testable backend.
+## See it in action
 
-## Architecture
+1. Create an account and sign in.
+2. Build one workout from multiple exercises and sets, including custom exercises.
+3. Open **Progress**, choose an exercise, and compare its latest recorded set with its best estimated 1RM.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Client Layer                             │
-├─────────────────────────────────────────────────────────────────┤
-│  Swagger UI / ReDoc  │  Jinja workout pages     │  API Clients │
-├─────────────────────────────────────────────────────────────────┤
-│                      Application Layer                          │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌───────────────┐    │
-│  │   Auth Router   │  │  Sessions Router│  │ Exercises     │    │
-│  │ (signup, login) │  │ (CRUD Sessions) │  │ Router        │    │
-│  └─────────────────┘  └─────────────────┘  └───────────────┘    │
-├─────────────────────────────────────────────────────────────────┤
-│                    Business Logic Layer                         │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌───────────────┐    │
-│  │   Pydantic      │  │   SQLAlchemy    │  │   Utils       │    │
-│  │   Models        │  │   ORM/Services  │  │   (1RM calc)  │    │
-│  └─────────────────┘  └─────────────────┘  └───────────────┘    │
-├─────────────────────────────────────────────────────────────────┤
-│                      Data Layer                                 │
-│  PostgreSQL (via SQLAlchemy)                                    │
-│  Tables: users, exercises, workout_sessions, sets               │
-└─────────────────────────────────────────────────────────────────┘
-```
+The UI is intentionally small. The API and data model carry the core behavior, so the same workout and progress features are available to other clients.
 
-## Tech Stack
+## Engineering highlights
 
-| Layer | Technology | Why |
-|-------|------------|-----|
-| API | FastAPI | Automatic OpenAPI docs, async, Pydantic integration |
-| Database | PostgreSQL | Reliable, JSON support, widely used in production |
-| ORM | SQLAlchemy 2.0 | Modern ORM with type annotations |
-| Migrations | Alembic | Version-controlled database schema |
-| Auth | JWT + bcrypt | Secure, stateless authentication |
-| Testing | pytest | Industry standard Python test framework |
-| Container | Docker | Consistent development/production environments |
+- **A workout is one session.** A session can contain multiple exercises, each with its own ordered sets. The API still accepts the earlier single-exercise request shape.
+- **Progress is a query, not a stored guess.** SQL CTEs and window functions rank an exercise’s set history. Estimated 1RM uses the Epley formula, `weight × (1 + reps / 30)`; the **Best** card shows the highest estimate, and **Last** shows a set from the most recent workout.
+- **User data is scoped.** Session endpoints return the authenticated user’s records, and custom exercises are only available to their owner. Default exercises are shared.
+- **Authentication is explicit.** Signup and login issue JWT access tokens; passwords are hashed with Argon2.
+- **Schema changes are versioned.** SQLAlchemy models and Alembic migrations define the relational data layer.
+- **CI runs the test suite.** GitHub Actions installs the package and runs `pytest` on Python 3.11 and 3.12 for pushes and pull requests.
 
-## API Design Decisions
+**Current scope:** the Epley estimate is load-based. Bodyweight-only sets are recorded, but their estimated 1RM remains 0 kg until a bodyweight-specific scoring method is added.
 
-### "Best vs Last" Exercise Feature
+## Stack
 
-This is the interview-worthy feature. Here's how we define progress:
+| Area | Tools |
+| --- | --- |
+| API | FastAPI, Pydantic |
+| Data | SQLAlchemy 2, PostgreSQL, Alembic |
+| Auth | JWT, Argon2 password hashing |
+| Web | Jinja2, HTMX, HTML, CSS, JavaScript |
+| Quality | pytest, GitHub Actions |
 
-- **Last:** The most recent workout session containing that exercise.
-- **Best:** Highest Estimated 1RM (Epley formula: `weight × (1 + reps/30)`) from that session.
+## Run locally
 
-**Edge Cases Handled:**
-- First-ever session returns `best = last`
-- Bodyweight exercises (weight = 0) use reps only
-- Ties are resolved by session proximity (most recent wins)
+### Requirements
 
-## Quick Start (Local Development)
-
-### Prerequisites
-- Python 3.10+
+- Python 3.11 or newer
 - PostgreSQL
-- Docker & Docker Compose
 
-### 1. Clone & Setup
+The default development connection is `postgresql+psycopg2://postgres:password@localhost:5433/gym_tracker` (also set in `alembic.ini`). Create that database, or update both the `DATABASE_URL` environment variable and `sqlalchemy.url` in `alembic.ini` to use your own local connection.
 
-```bash
-git clone https://github.com/your-username/crimson_rep.git
-cd crimson_rep
-python3 -m venv gym
-source gym/bin/activate  # On Windows: gym\Scripts\activate
-```
-
-### 2. Install Dependencies
+For a local PostgreSQL server using the defaults above:
 
 ```bash
-pip install --upgrade pip
-pip install fastapi uvicorn[standard] pydantic
+createdb -h localhost -p 5433 -U postgres gym_tracker
 ```
-
-### 3. Install the app and test tools
 
 ```bash
-pip install -e ".[dev]"
+git clone https://github.com/harshkumar1663/crimsonrep.git
+cd crimsonrep
+python -m venv .venv
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
+python -m pip install -e ".[dev]"
 ```
 
-### 4. Run Development Server
+Set the database and a development secret, then create the schema and starter exercises:
 
 ```bash
-python3 -m CrimsonRep.app.main
+export DATABASE_URL="postgresql+psycopg2://postgres:password@localhost:5433/gym_tracker"
+export SECRET_KEY="replace-this-with-a-local-development-secret"
+alembic upgrade head
+python -m CrimsonRep.core.seed_data
+python -m CrimsonRep.app.main
 ```
 
-Visit http://localhost:8000 for the workout app, or http://localhost:8000/docs for the API.
+Open [http://localhost:8000](http://localhost:8000) for the app or [http://localhost:8000/docs](http://localhost:8000/docs) for interactive API docs.
 
-### 5. Run Tests
+## API example
+
+After signing in, send a bearer token with protected requests. A single request can save multiple exercises and their sets:
+
+Use exercise IDs returned by `GET /exercises` or `GET /exercises/my`; IDs vary by database.
+
+```http
+POST /sessions
+Authorization: Bearer <access-token>
+Content-Type: application/json
+```
+
+```json
+{
+  "notes": "Upper body — steady tempo",
+  "exercises": [
+    {
+      "exercise_id": 2,
+      "sets": [
+        {"reps": 8, "weight": 20},
+        {"reps": 8, "weight": 20}
+      ]
+    },
+    {
+      "exercise_id": 5,
+      "sets": [
+        {"reps": 12, "weight": 10}
+      ]
+    }
+  ]
+}
+```
+
+Other useful routes:
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` | `/auth/signup` | Create an account |
+| `POST` | `/auth/login` | Get a JWT access token |
+| `POST` | `/exercises/custom` | Create a personal exercise |
+| `GET` | `/exercises` | List shared default exercises |
+| `GET` | `/exercises/my` | List your personal exercises |
+| `POST` | `/sessions` | Log a multi-exercise workout |
+| `GET` | `/sessions` | List the current user’s workouts |
+| `GET` | `/exercises/{id}/progress` | Compare latest and best set estimates |
+
+## Tests
+
+Run the suite locally with:
 
 ```bash
 python -m pytest
 ```
 
-GitHub Actions runs this test suite on Python 3.11 and 3.12 for pushes and pull requests.
+The test suite uses SQLite and covers authentication, exercise progress calculations, tie-breaking, missing history, and user access boundaries. CI runs the same command across Python 3.11 and 3.12.
 
-### 4. Run with Docker
+## Repository map
 
-```bash
-docker-compose up --build
+```text
+CrimsonRep/
+├── apis/         FastAPI auth, exercise, and session routes
+├── app/          App setup and Jinja page routes
+├── core/         Settings, database, and security helpers
+├── models/       SQLAlchemy entities
+├── schemas/      Request and response validation
+├── static/       CrimsonRep styles and favicon
+├── templates/    Login, workout, progress, and partials
+└── tests/        API and progress tests
+alembic/          Database migrations
+.github/workflows/ci.yml
 ```
-
-## Project Structure
-
-```
-crimson_rep/
-├── CrimsonRep/           # Main Python package
-│   ├── app/              # FastAPI application
-│   │   ├── api/          # Route handlers
-│   │   ├── models/       # SQLAlchemy models
-│   │   ├── schemas/      # Pydantic schemas
-│   │   ├── services/     # Business logic
-│   │   └── main.py       # App entry point
-│   ├── tests/            # Unit & integration tests
-│   └── core/             # Config, security, database
-├── alembic/              # Database migrations
-├── docker/               # Docker configuration
-├── requirements.txt
-├── pyproject.toml        # Modern Python project config
-└── README.md
-```
-
-## Environment Configuration
-
-Create a `.env` file at the project root:
-
-```bash
-# Database
-DATABASE_URL=postgresql+psycopg2://user:password@localhost/gym_tracker
-
-# Security
-SECRET_KEY=your-super-secret-key-here
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-
-# Environment
-ENVIRONMENT=development
-```
-
-## Testing
-
-```bash
-# Run all tests
-pytest
-
-# Run with coverage
-pytest --cov=CrimsonRep --cov-report=html
-
-# Run specific test file
-pytest tests/test_auth.py -v
-```
-
-## Docker Usage
-
-```bash
-# Build images
-docker-compose build
-
-# Start services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop services
-docker-compose down
-```
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/auth/signup` | Create new user account |
-| POST | `/auth/login` | Get JWT access token |
-| POST | `/sessions` | Log a new workout session |
-| GET | `/sessions` | Get paginated list of sessions |
-| GET | `/exercises/{id}/progress` | Get best vs last metric |
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## Design Philosophy
-
-**Test-Driven:** Every core feature has comprehensive tests covering edge cases.
-
-**Auth by Default:** Every user can only access their own data. Authorization is verified in tests.
-
-**Error Handling:** Proper HTTP status codes and validation errors returned to clients.
-
-**No Secrets:** All sensitive data lives in `.env` (which is gitignored).
