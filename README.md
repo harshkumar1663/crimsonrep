@@ -1,8 +1,8 @@
 # CrimsonRep - Gym Tracker API
 
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow) ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 
-A modern FastAPI-powered workout tracking application that logs exercises, tracks sets, and calculates personal records.
+A FastAPI workout tracker with a small crimson-themed web app for signing in, logging sets, and comparing your latest work with your best estimated 1RM.
 
 ## Overview
 
@@ -14,7 +14,7 @@ CrimsonRep is built for fitness enthusiasts who want to track their workout prog
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Client Layer                             │
 ├─────────────────────────────────────────────────────────────────┤
-│  Swagger UI / ReDoc  │  HTMX Frontend (planned)  │  API Clients │
+│  Swagger UI / ReDoc  │  Jinja workout pages     │  API Clients │
 ├─────────────────────────────────────────────────────────────────┤
 │                      Application Layer                          │
 │  ┌─────────────────┐  ┌─────────────────┐  ┌───────────────┐    │
@@ -83,13 +83,27 @@ pip install --upgrade pip
 pip install fastapi uvicorn[standard] pydantic
 ```
 
-### 3. Run Development Server
+### 3. Install the app and test tools
+
+```bash
+pip install -e ".[dev]"
+```
+
+### 4. Run Development Server
 
 ```bash
 python3 -m CrimsonRep.app.main
 ```
 
-Visit: http://localhost:8000/docs
+Visit http://localhost:8000 for the workout app, or http://localhost:8000/docs for the API.
+
+### 5. Run Tests
+
+```bash
+python -m pytest
+```
+
+GitHub Actions runs this test suite on Python 3.11 and 3.12 for pushes and pull requests.
 
 ### 4. Run with Docker
 

@@ -205,7 +205,7 @@ def get_exercise_progress(
                 ROW_NUMBER() OVER (ORDER BY se.weight * (1 + se.reps / 30.0) DESC, s.created_at DESC) AS rn_best
             FROM sessions s
             JOIN sets se ON se.session_id = s.id
-            WHERE s.exercise_id = :exercise_id
+            WHERE se.exercise_id = :exercise_id
               AND s.user_id = :user_id
         )
         SELECT

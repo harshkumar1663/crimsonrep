@@ -6,10 +6,48 @@ from CrimsonRep.core.dependencies import get_database_session
 from CrimsonRep.models.session import Session as WorkoutSession, Set
 from CrimsonRep.models.user import User
 from CrimsonRep.models.muscle_group import Exercise
-from CrimsonRep.schemas.session import SessionCreate, SessionResponse, SetResponse
+from CrimsonRep.schemas.session import (
+    ExerciseSetsResponse,
+    SessionCreate,
+    SessionResponse,
+    SetResponse,
+)
 from CrimsonRep.core.security import get_current_user
 
 router = APIRouter()
+
+
+def serialize_session(session: WorkoutSession) -> SessionResponse:
+    """Return a workout with its sets grouped under each exercise."""
+    sets_by_exercise = {}
+    for workout_set in session.sets:
+        sets_by_exercise.setdefault(workout_set.exercise_id, []).append(workout_set)
+
+    serialized_sets = {
+        exercise_id: [
+            SetResponse(
+                id=item.id,
+                exercise_id=item.exercise_id,
+                reps=item.reps,
+                weight=item.weight,
+                order=item.order,
+                created_at=item.created_at,
+            )
+            for item in sorted(items, key=lambda current: current.order)
+        ]
+        for exercise_id, items in sets_by_exercise.items()
+    }
+    return SessionResponse(
+        id=session.id,
+        exercise_id=session.exercise_id,
+        exercises=[
+            ExerciseSetsResponse(exercise_id=exercise_id, sets=items)
+            for exercise_id, items in serialized_sets.items()
+        ],
+        sets=[item for items in serialized_sets.values() for item in items],
+        notes=session.notes,
+        created_at=session.created_at,
+    )
 
 @router.post("/sessions", response_model=SessionResponse)
 def log_workout(
@@ -17,38 +55,28 @@ def log_workout(
     db: DbSession = Depends(get_database_session),
     current_user: User = Depends(get_current_user)
 ):
-    """Log a completed workout session with nested sets.
+    """Log one workout containing one or more exercises and their sets.
     Request body example:
     {
-        "exercise_id": 5,
-        "sets": [
-            {"reps": 10, "weight": 50},
-            {"reps": 8, "weight": 60},
-            {"reps": 12, "weight": 45}
+        "exercises": [
+            {"exercise_id": 5, "sets": [{"reps": 10, "weight": 50}]},
+            {"exercise_id": 9, "sets": [{"reps": 8, "weight": 30}]}
         ]
     }"""
-
-    # verify exercise exists
-    exercise = db.query(Exercise).filter(
-        Exercise.id == session_data.exercise_id
-    ).first()
-
-    if not exercise:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Exercise not found"
-        )
-
-    if exercise.user_id is not None and exercise.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Exercise not found"
-        )
+    exercise_entries = session_data.exercise_entries()
+    exercise_ids = [entry.exercise_id for entry in exercise_entries]
+    exercises = db.query(Exercise).filter(Exercise.id.in_(exercise_ids)).all()
+    exercises_by_id = {exercise.id: exercise for exercise in exercises}
+    for exercise_id in exercise_ids:
+        exercise = exercises_by_id.get(exercise_id)
+        if not exercise or (not exercise.is_default and exercise.user_id != current_user.id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
 
     # create the session
     db_session = WorkoutSession(
         user_id=current_user.id,
-        exercise_id=session_data.exercise_id,
+        # Keep the first exercise on the legacy column while sets carry their own IDs.
+        exercise_id=exercise_entries[0].exercise_id,
         notes=session_data.notes,
     )
 
@@ -56,17 +84,16 @@ def log_workout(
     db.flush()  # Get session ID without committing
 
     # Persist all sets in the same transaction as their parent session.
-    for idx, set_data in enumerate(session_data.sets):
-        set_order = set_data.order if set_data.order is not None else idx + 1
-
-        db_set = Set(
-            session_id=db_session.id,
-            exercise_id=db_session.exercise_id,
-            reps=set_data.reps,
-            weight=set_data.weight,
-            order=set_order
-        )
-        db.add(db_set)
+    for entry in exercise_entries:
+        for idx, set_data in enumerate(entry.sets):
+            set_order = set_data.order if set_data.order is not None else idx + 1
+            db.add(Set(
+                session_id=db_session.id,
+                exercise_id=entry.exercise_id,
+                reps=set_data.reps,
+                weight=set_data.weight,
+                order=set_order,
+            ))
 
     # commit everything atomically
     try:
@@ -80,23 +107,7 @@ def log_workout(
     for s in db_session.sets:
         db.refresh(s)
 
-    return SessionResponse(
-        id=db_session.id,
-        exercise_id=db_session.exercise_id,
-        notes=db_session.notes,
-        created_at=db_session.created_at,
-        sets=[
-            SetResponse(
-                id=s.id,
-                exercise_id=s.exercise_id,
-                reps=s.reps,
-                weight=s.weight,
-                order=s.order,
-                created_at=s.created_at,
-            )
-            for s in sorted(db_session.sets, key=lambda item: item.order)
-        ]
-    )
+    return serialize_session(db_session)
 
 
 @router.get("/sessions", response_model=List[SessionResponse])
@@ -120,26 +131,7 @@ def list_sessions(
         .limit(limit)
         .all()
     )
-    return [
-        SessionResponse(
-            id=session.id,
-            exercise_id=session.exercise_id,
-            notes=session.notes,
-            created_at=session.created_at,
-            sets=[
-                SetResponse(
-                    id=workout_set.id,
-                    exercise_id=workout_set.exercise_id,
-                    reps=workout_set.reps,
-                    weight=workout_set.weight,
-                    order=workout_set.order,
-                    created_at=workout_set.created_at,
-                )
-                for workout_set in sorted(session.sets, key=lambda item: item.order)
-            ],
-        )
-        for session in sessions
-    ]
+    return [serialize_session(session) for session in sessions]
 
 @router.get("/sessions/{session_id}",
             response_model=SessionResponse)
@@ -165,23 +157,7 @@ def get_single_session(
             status_code= status.HTTP_403_FORBIDDEN,
             detail= "Not authorized to access this session"
         )
-    return SessionResponse(
-        id = session.id,
-        exercise_id= session.exercise_id,
-        notes= session.notes,
-        created_at= session.created_at,
-        sets = [
-            SetResponse(
-                id= s.id,
-                exercise_id= s.exercise_id,
-                reps= s.reps,
-                weight=s.weight,
-                order=s.order,
-                created_at=s.created_at
-            )
-            for s in sorted(session.sets, key=lambda item: item.order)
-        ]
-    )
+    return serialize_session(session)
 
 @router.delete("/sessions/{session_id}",
                status_code=status.HTTP_204_NO_CONTENT)

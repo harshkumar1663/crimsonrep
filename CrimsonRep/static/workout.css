@@ -1,0 +1,47 @@
+.session-exercise-group { padding-top: 7px; }
+.session-exercise-group .session-sets { margin-top: 5px; }
+.exercise-entry { border: 1px solid var(--line); border-radius: 9px; padding: 17px; margin: 0 0 13px; background: #fffdfd; }
+.exercise-entry-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; color: var(--red); font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.remove-exercise { border: 0; background: none; color: var(--muted); font-size: 10px; cursor: pointer; }
+.exercise-entry .sets-heading { margin-top: 16px; }
+.exercise-entry .card-heading.compact { margin-bottom: 10px; }
+.add-exercise { width: 100%; padding: 12px; border: 1px dashed #d9b8bf; border-radius: 7px; color: var(--red); background: var(--red-wash); font-size: 11px; font-weight: 700; cursor: pointer; }
+.workout-main-column { display: grid; gap: 12px; min-width: 0; }
+.custom-exercise-card { border: 1px solid var(--line); border-radius: 9px; background: white; }
+.custom-exercise-card summary { display: flex; align-items: center; gap: 5px; padding: 13px 17px; color: var(--muted); font-size: 11px; cursor: pointer; list-style: none; }
+.custom-exercise-card summary::-webkit-details-marker { display: none; }
+.custom-exercise-card summary span { color: var(--red); font-weight: 700; }
+.custom-exercise-card summary b { margin-left: auto; color: var(--red); font-size: 17px; }
+.custom-exercise-fields { padding: 0 17px 17px; }
+.custom-exercise-fields > p:first-child { margin: 0 0 15px; color: var(--muted); font-size: 11px; }
+.custom-exercise-fields input,.custom-exercise-fields select { width: 100%; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 7px; padding: 10px 12px; color: var(--ink); background: white; font: inherit; font-size: 12px; }
+.custom-exercise-fields .button { width: 100%; }
+.main { padding-top: 36px; padding-bottom: 42px; }
+.page-intro { margin-bottom: 22px; }
+.workout-layout { gap: 18px; }
+.workout-card { padding: 21px 23px; }
+.workout-card > .card-heading { margin-bottom: 17px; }
+.divider { margin: 19px 0; }
+.sets-heading { margin-bottom: 3px; }
+.exercise-entry { padding: 12px 13px; margin-bottom: 9px; }
+.exercise-entry-heading { margin-bottom: 9px; }
+.exercise-entry .sets-heading { margin-top: 11px; }
+.exercise-entry .card-heading.compact { margin-bottom: 7px; }
+.set-entry { padding: 5px 2px; }
+.set-entry input { padding-top: 7px; padding-bottom: 7px; }
+.weight-input span { top: 6px; }
+.set-table-head { padding-bottom: 5px; }
+.notes-label { margin-top: 15px; }
+.workout-card textarea { padding: 9px 11px; }
+.log-button { margin-top: 11px; }
+.side-callout { padding: 18px; }
+.callout-icon { margin-bottom: 12px; }
+.side-callout p { margin: 8px 0 13px; }
+.recent-section { margin-top: 19px; }
+.session-card { padding: 9px 0; }
+.custom-exercise-fields { padding-bottom: 13px; }
+.custom-exercise-fields input, .custom-exercise-fields select { padding-top: 8px; padding-bottom: 8px; margin-bottom: 10px; }
+@media (max-width: 760px) {
+  .main { padding-top: 28px; padding-bottom: 34px; }
+  .workout-card { padding: 18px; }
+}

@@ -1,0 +1,20 @@
+<div class="progress-cards">
+    <div class="progress-card">
+        <div class="progress-label">Last Session · Estimated 1RM</div>
+        <div class="progress-e1rm">{{ "%.1f"|format(last.e1rm) }} kg</div>
+        <div class="progress-details">
+            <div class="progress-detail"><span>Weight</span><span>{{ "%.1f"|format(last.weight) }} kg</span></div>
+            <div class="progress-detail"><span>Reps</span><span>{{ last.reps }}</span></div>
+        </div>
+        <div class="progress-date">{{ last.session_date.strftime('%b %d, %Y') }}</div>
+    </div>
+    <div class="progress-card best">
+        <div class="progress-label">Best · Estimated 1RM</div>
+        <div class="progress-e1rm">{{ "%.1f"|format(best.e1rm) }} kg</div>
+        <div class="progress-details">
+            <div class="progress-detail"><span>Weight</span><span>{{ "%.1f"|format(best.weight) }} kg</span></div>
+            <div class="progress-detail"><span>Reps</span><span>{{ best.reps }}</span></div>
+        </div>
+        <div class="progress-date">{{ best.session_date.strftime('%b %d, %Y') }}</div>
+    </div>
+</div>

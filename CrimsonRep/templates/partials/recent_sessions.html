@@ -1,0 +1,24 @@
+{% if sessions %}
+    {% for session in sessions %}
+    <div class="session-card">
+        <div class="session-header">
+            <span class="session-exercise">{{ session.sets|length }} sets</span>
+            <span class="session-date">{{ session.created_at.strftime('%b %d, %Y') }}</span>
+        </div>
+        {% for exercise_id, exercise_sets in session.sets|groupby('exercise_id') %}
+        <div class="session-exercise-group">
+            <span class="session-exercise">{{ exercise_sets[0].exercise.name }}</span>
+            <div class="session-sets">
+            {% for set in exercise_sets|sort(attribute='order') %}
+                <span class="set-badge">{{ set.reps }} × {{ set.weight }}kg</span>
+            {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="progress-placeholder">
+        <p>No sessions yet. Log your first workout!</p>
+    </div>
+{% endif %}

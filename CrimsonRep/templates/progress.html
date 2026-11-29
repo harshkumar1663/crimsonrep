@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Progress · CrimsonRep{% endblock %}
+{% block content %}<section class="page-intro"><div><div class="eyebrow"><span></span> PROOF IN THE NUMBERS</div><h1>Your progress</h1><p>Compare your latest work with your strongest set.</p></div><a class="button button-outline" href="/workout">＋ Log session</a></section>
+<section class="progress-panel"><div class="progress-controls"><div><div class="card-kicker">EXERCISE REPORT</div><h2>Last vs. best</h2></div><select id="progress-exercise" aria-label="Select exercise"><option value="">Choose an exercise</option></select></div><div id="progress-display"><div class="progress-placeholder"><span>↗</span><p>Choose an exercise to see your numbers.</p></div></div></section>
+{% endblock %}
+{% block scripts %}<script>
+  const exerciseSelect=document.getElementById('progress-exercise');
+  const exercisesReady=fetch('/api/exercises/options',{headers:{Authorization:`Bearer ${localStorage.getItem('crimsonrep-token')}`}}).then(r=>r.text()).then(html=>exerciseSelect.insertAdjacentHTML('beforeend',html));
+  function loadProgress(){const id=exerciseSelect.value;const target=document.getElementById('progress-display');if(!id){target.innerHTML='<div class="progress-placeholder"><span>↗</span><p>Choose an exercise to see your numbers.</p></div>';return;}htmx.ajax('GET',`/api/exercises/${id}/progress`,{target:'#progress-display',swap:'innerHTML'});}
+  exerciseSelect.addEventListener('change',loadProgress);
+  const params=new URLSearchParams(location.search);if(params.has('logged')){document.querySelector('.page-intro p').textContent='Workout saved. Nice work showing up.';if(params.has('exercise')) exercisesReady.then(()=>{exerciseSelect.value=params.get('exercise');loadProgress();});}
+</script>{% endblock %}

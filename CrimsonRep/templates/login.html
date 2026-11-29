@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Sign in · CrimsonRep{% endblock %}
+{% block content %}
+<section class="auth-layout"><div class="auth-story"><div class="eyebrow"><span></span> YOUR TRAINING, IN FOCUS</div><h1>Earn your<br><em>next rep.</em></h1><p>A simple place to log the work, spot the progress, and show up again.</p><div class="story-rule"><b>01</b><span>Log every set</span><b>02</b><span>Know your best</span></div></div>
+<div class="auth-card"><div class="card-kicker">WELCOME BACK</div><h2>Sign in</h2><p class="muted">Pick up where your last session left off.</p>
+  {% if request.query_params.get('created') %}<p class="form-success">Account created. Sign in to start tracking.</p>{% endif %}
+  <form data-auth-form data-endpoint="/auth/login" class="stack-form">
+    <label>Email address<input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
+    <label>Password<input type="password" name="password" autocomplete="current-password" placeholder="Your password" required></label>
+    <p class="form-error" role="alert"></p><button class="button button-primary" type="submit">Sign in <span>→</span></button>
+  </form><p class="auth-switch">New to CrimsonRep? <a href="/signup">Create an account</a></p>
+</div></section>
+{% endblock %}

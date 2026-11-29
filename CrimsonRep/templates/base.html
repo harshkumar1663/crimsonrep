@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a40e2b">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <title>{% block title %}CrimsonRep{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/workout.css">
+  <script src="https://unpkg.com/htmx.org@1.9.10" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="shell topbar-inner">
+    <a class="brand" href="/workout"><span class="brand-mark">CR</span><span>crimson<span class="brand-light">rep</span><small>TRAIN WITH INTENT</small></span></a>
+    {% if user %}<nav class="nav"><a href="/workout" class="{% if request.url.path == '/workout' %}current{% endif %}">Workout</a><a href="/progress" class="{% if request.url.path == '/progress' %}current{% endif %}">Progress</a><button id="logout-button" class="text-button">Sign out</button></nav>{% endif %}
+  </div></header>
+  <main id="main" class="shell main">{% block content %}{% endblock %}</main>
+  <footer class="footer shell"><span>CRIMSONREP</span><span>Small reps. Stronger days.</span></footer>
+  <script>
+    const getToken = () => localStorage.getItem('crimsonrep-token');
+    document.body.addEventListener('htmx:configRequest', event => { if (getToken()) event.detail.headers.Authorization = `Bearer ${getToken()}`; });
+    document.addEventListener('submit', async event => {
+      const form = event.target;
+      if (!form.matches('[data-auth-form], #workout-form')) return;
+      event.preventDefault();
+      const submit = form.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+      const error = form.querySelector('.form-error'); if (error) error.textContent = '';
+      try {
+        let response;
+        if (form.matches('[data-auth-form]')) {
+          const fields = new FormData(form);
+          response = await fetch(form.dataset.endpoint, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({email: fields.get('email'), password: fields.get('password')}) });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.detail || 'Could not sign in. Try again.');
+          if (form.dataset.endpoint.endsWith('/login')) { localStorage.setItem('crimsonrep-token', payload.access_token); location.href = '/workout'; return; }
+          location.href = '/login?created=1'; return;
+        }
+        const fields = new FormData(form);
+        const exercises = [...form.querySelectorAll('.exercise-entry')].map(block => ({
+          exercise_id: Number(block.querySelector('.exercise-select').value),
+          sets: [...block.querySelectorAll('.set-entry')].map((row, index) => ({
+            reps: Number(row.querySelectorAll('input')[0].value),
+            weight: Number(row.querySelectorAll('input')[1].value),
+            order: index + 1
+          }))
+        }));
+        response = await fetch('/sessions', {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${getToken()}`}, body:JSON.stringify({exercises, notes:fields.get('notes') || null})});
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail || 'Could not save this workout.');
+        location.href = '/progress?logged=1&exercise=' + exercises[0].exercise_id;
+      } catch (err) { if (error) error.textContent = err.message; }
+      finally { if (submit) submit.disabled = false; }
+    });
+    document.addEventListener('click', event => {
+      if (event.target.closest('#logout-button')) { localStorage.removeItem('crimsonrep-token'); location.href = '/login'; }
+    });
+    if (location.pathname === '/workout' || location.pathname === '/progress') {
+      if (!getToken()) location.replace('/login');
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body></html>
