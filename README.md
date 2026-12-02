@@ -1,3 +1,5 @@
+<img width="1200" height="630" alt="crimsonrep-social-preview" src="https://github.com/user-attachments/assets/b830e568-351f-47c4-a806-1f2efd6c8e2f" />
+
 # CrimsonRep
 
 [![CI](https://github.com/harshkumar1663/crimsonrep/actions/workflows/ci.yml/badge.svg)](https://github.com/harshkumar1663/crimsonrep/actions/workflows/ci.yml)
